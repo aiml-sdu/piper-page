@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIPER: Content-Based Table Search via Profiling and LLM-Generated Pseudoqueries</title>
+<meta name="description" content="PIPER finds tables by their content. It profiles each table, asks an LLM what people would search for to find it, and matches queries against those questions. DEXA 2026.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PIPER: find a table by what is inside it">
+<meta property="og:description" content="PIPER profiles each table, asks an LLM what people would search for to find it, and matches queries against those questions. DEXA 2026.">
+<meta property="og:url" content="https://aiml-sdu.github.io/piper-page/">
+<meta name="citation_title" content="PIPER: Content-Based Table Search via Profiling and LLM-Generated Pseudoqueries">
+<meta name="citation_author" content="Terrenzi, Riccardo">
+<meta name="citation_author" content="Falconi, Matteo">
+<meta name="citation_author" content="Ayvaz, Serkan">
+<meta name="citation_author" content="Plebani, Pierluigi">
+<meta name="citation_publication_date" content="2026">
+<meta name="citation_conference_title" content="Database and Expert Systems Applications (DEXA 2026)">
+<meta name="citation_doi" content="10.1007/978-3-032-34374-1_14">
+<meta name="citation_pdf_url" content="https://arxiv.org/pdf/2605.18199">
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="static/style.css">
+<script defer src="static/data.js"></script>
+<script defer src="static/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="band hero">
+  <div class="in hero-grid">
+    <div>
+      <h1>Find a table by what is inside it</h1>
+      <p class="lead">Dataset search usually relies on titles and descriptions, which are often missing or poor. PIPER reads the table instead, and works out which searches it should answer.</p>
+      <p class="paper"><b>PIPER: Content-Based Table Search via Profiling and LLM-Generated Pseudoqueries</b><br>
+      <a href="https://ricter22.github.io/">Riccardo Terrenzi</a><sup>1</sup>, Matteo Falconi<sup>2</sup>, Serkan Ayvaz<sup>1</sup> and Pierluigi Plebani<sup>2</sup><br>
+      <sup>1</sup>University of Southern Denmark, <sup>2</sup>Politecnico di Milano<br>DEXA 2026</p>
+      <nav class="links" aria-label="Paper links"><a href="https://arxiv.org/abs/2605.18199">arXiv</a><a href="https://arxiv.org/pdf/2605.18199">PDF</a><a href="https://doi.org/10.1007/978-3-032-34374-1_14">Springer</a><a href="#cite">Cite</a></nav>
+    </div>
+    <figure class="art" role="img" aria-label="An untitled table with columns Glucose, BMI and Age turns into the search: Search for a diabetes dataset with patient attributes like age and BMI.">
+      <div class="sheet" aria-hidden="true"><p>No title, no description</p><div class="cells" id="cells"></div></div>
+      <blockquote aria-hidden="true">“Search for a diabetes dataset with patient attributes like age and BMI.”</blockquote>
+      <figcaption>A search PIPER generated for a table, from the paper. Cell values are not shown.</figcaption>
+    </figure>
+  </div>
+</header>
+<main id="main">
+<section class="band" id="method">
+  <div class="in">
+    <h2>Before anyone searches: turn each table into questions</h2>
+    <ol class="flow three">
+      <li><h3>Profile every column</h3><p>A scan of the full table, not a sample of rows, gives a compact statistical profile.</p>
+        <dl class="prof"><dt>Column</dt><dd>Glucose</dd><dt>Type</dt><dd>integer</dd><dt>Unique values</dt><dd>136</dd><dt>Mean</dt><dd>120.9</dd><dt>Min, max</dt><dd>0, 199</dd></dl></li>
+      <li><h3>Ask an LLM who would look for it</h3><p>From the profile alone, one LLM call writes several pseudoqueries: the requests a person might type to find this table.</p>
+        <p class="say">Search for a diabetes dataset with patient attributes like age and BMI.</p></li>
+      <li><h3>Index the questions</h3><p>Each pseudoquery gets its own embedding. A table is stored as several points of view, not as one vector, so different ways of asking can reach it.</p></li>
+    </ol>
+    <h2 class="next">When someone searches: match questions to questions</h2>
+    <ol class="flow four">
+      <li><h3>Expand</h3><p>An LLM writes a short background note on the query, with the relevant terms and concepts.</p></li>
+      <li><h3>Split</h3><p>Query and note become short, explicit subqueries.</p><p class="say">Comprehensive diabetes datasets with 5+ years follow-up HbA1c levels treatment outcomes</p></li>
+      <li><h3>Count matches</h3><p>Each subquery retrieves its closest pseudoqueries. A table scores one point each time one of its pseudoqueries comes back.</p></li>
+      <li><h3>Rerank</h3><p>An LLM compares the top tables using their profiles and the original query.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band tint" id="results">
+  <div class="in">
+    <h2>On real open data, PIPER ranks relevant tables higher</h2>
+    <p class="intro">We tested on a tabular subset of NTCIR-15 Data Search: 111 large, varied tables with human relevance judgments. All methods ran on the same subset, and PIPER scores highest on every metric, for both kinds of query.</p>
+    <div class="ctl"><div class="seg" role="group" aria-label="Query type"><button id="q-nl" aria-pressed="true">Natural-language queries</button><button id="q-kw" aria-pressed="false">Keyword queries</button></div>
+    <label for="metric">Metric <select id="metric"></select></label></div>
+    <div class="bars" id="b-ntcir" aria-live="polite"></div>
+    <p class="src"><b>Read this with care:</b> the subset has only 10 queries. The 95% bootstrap intervals for nDCG@10 are wide, and PIPER’s overlaps with Dense-BGE’s. The natural-language queries are LLM rewrites of the original keyword queries. Table 4 and Figure 3.</p>
+  </div>
+</section>
+
+<section class="band" id="metadata">
+  <div class="in">
+    <h2>It helps when metadata is weak, not when the title gives the answer away</h2>
+    <p class="intro">Two benchmarks from TARGET show both sides. On FetaQA, PIPER has the best Recall@10. On OTT-QA, titles are strong clues and plain BM25 reaches .967. Remove the titles and BM25 drops to .592, below PIPER’s .729.</p>
+    <div class="two"><figure><h3>FetaQA</h3><div class="bars" id="b-feta"></div></figure><figure><h3>OTT-QA</h3><div class="bars" id="b-ott"></div></figure></div>
+    <p class="src">Recall@10, sorted within each benchmark. Baseline results are those reported by TARGET and QGpT. Table 2.</p>
+    <details><summary>Compare with QGpT at Recall@1, 5 and 10</summary><div class="scroll"><table><thead><tr><th></th><th colspan="3">FetaQA</th><th colspan="3">OTT-QA</th></tr><tr><th>Method</th><th>R@1</th><th>R@5</th><th>R@10</th><th>R@1</th><th>R@5</th><th>R@10</th></tr></thead><tbody>
+    <tr><td>pT</td><td>.353</td><td>.508</td><td>.573</td><td>.515</td><td>.781</td><td>.867</td></tr>
+    <tr><td>pT + QGpT</td><td>.372</td><td>.522</td><td>.586</td><td><b>.608</b></td><td><b>.844</b></td><td><b>.915</b></td></tr>
+    <tr><td>PIPER</td><td><b>.401</b></td><td><b>.660</b></td><td><b>.784</b></td><td>.336</td><td>.619</td><td>.729</td></tr>
+    <tr><td>PIPER, no query opt.</td><td>.395</td><td>.654</td><td>.783</td><td>.356</td><td>.648</td><td>.780</td></tr></tbody></table></div><p class="src">Table 3. Bold marks the best result per column.</p></details>
+  </div>
+</section>
+
+<section class="band tint" id="scope">
+  <div class="in two">
+    <div><h2>What this does not show</h2>
+    <ul><li>PIPER is not a replacement for good metadata. We expect the best systems to combine both.</li>
+    <li>Rewriting the query does not always help. On TARGET, where queries already fit the tables, it makes almost no difference on FetaQA and lowers Recall@10 on OTT-QA from .780 to .729.</li>
+    <li>Each dataset is treated as a single table.</li>
+    <li>The paper does not report cost or speed. Efficiency is future work.</li></ul></div>
+    <div><h2>What we tested on</h2>
+    <div class="scroll"><table><thead><tr><th></th><th>FetaQA</th><th>OTT-QA</th><th>NTCIR-15 subset</th></tr></thead><tbody>
+    <tr><td>Tables</td><td>2K</td><td>789</td><td>111</td></tr><tr><td>Queries</td><td>2K</td><td>2.2K</td><td>10</td></tr>
+    <tr><td>Rows, average</td><td>13.8</td><td>15.7</td><td>73.7K</td></tr><tr><td>Columns, average</td><td>5.9</td><td>4.4</td><td>25.5</td></tr></tbody></table></div>
+    <p class="src">Table 1. On NTCIR-15, PIPER uses gpt-5-mini for its LLM steps. Embeddings come from text-embedding-3-small and profiles from datamart-profiler.</p></div>
+  </div>
+</section>
+
+<section class="band hero" id="cite">
+  <div class="in two">
+    <div><h2>Cite this paper</h2><p>Terrenzi, R., Falconi, M., Ayvaz, S. and Plebani, P. PIPER: Content-Based Table Search via Profiling and LLM-Generated Pseudoqueries. In Database and Expert Systems Applications (DEXA 2026), Lecture Notes in Computer Science, pp. 197–212. Springer, 2026.</p>
+    <p class="foot">A project of the <a href="https://aiml-sdu.github.io/">Applied and Interpretable Machine Learning Research Group</a>, University of Southern Denmark, with Politecnico di Milano.</p></div>
+    <div><pre id="bib" tabindex="0">@inproceedings{terrenzi2026piper,
+  title     = {{PIPER}: Content-Based Table Search via
+               Profiling and {LLM}-Generated Pseudoqueries},
+  author    = {Terrenzi, Riccardo and Falconi, Matteo and
+               Ayvaz, Serkan and Plebani, Pierluigi},
+  booktitle = {Database and Expert Systems Applications},
+  series    = {Lecture Notes in Computer Science},
+  pages     = {197--212},
+  publisher = {Springer},
+  year      = {2026},
+  doi       = {10.1007/978-3-032-34374-1_14}
+}</pre><button id="copy">Copy BibTeX</button></div>
+  </div>
+</section>
+</main>
+</body>
+</html>
